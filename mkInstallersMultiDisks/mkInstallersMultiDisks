@@ -363,12 +363,15 @@ copy2LastVolofTargetDisks()
 {
     if [ "$ExternalDiskNumber" -gt 0 ]; then
         local i=0; local j=0
-        for (( i=0; i<ExternalDiskNumber; i++)); do
-            echo -e " - Copying to [${BackupMountPoints[i]}]:"
+        for (( i=0; i<ExternalDiskNumber; i++ )); do
             if [ -n "${BackupMountPoints[i]}" ]; then
-        		[ -d "$Path2Copy" ] && cp -a "$Path2Copy" "${BackupMountPoints[i]}/" &>/dev/null
-                #[ -d "$ScriptRootPath/Tools" ] && cp -a "$ScriptRootPath"/Tools "${BackupMountPoints[i]}/" &>/dev/null
-        		#cp -a "$0" "${BackupMountPoints[i]}/" &>/dev/null
+                scriptfoldername="$(/usr/bin/basename "$ScriptRootPath")"
+                echo "    . copying [${scriptfoldername}] to [${BackupMountPoints[i]}/${scriptfoldername}]"
+                cp -a "$ScriptRootPath/" "${BackupMountPoints[i]}/${scriptfoldername}" &>/dev/null
+                if [ -d "$Path2Copy" ]; then
+                    echo -e "    . copying [$Path2Copy] to [${BackupMountPoints[i]}]:"
+                    cp -a "$Path2Copy" "${BackupMountPoints[i]}/" &>/dev/null
+                fi
             fi
         done
     fi
@@ -450,9 +453,9 @@ set_Sys_ExternalDiskIDList()
 isTargetDiskID()
 {
     local diskID="$1"
-    for eachTargetInput in "${TargetInstallerDiskList[*]}"; do
+    for eachTargetInput in "${TargetInstallerDiskList[@]}"; do
         if [[ $diskID =~ $eachTargetInput ]]; then
-            echo $diskID
+            echo "$diskID"
             return
         fi
     done
@@ -779,8 +782,9 @@ ExcludeInstallerDisks()
 #-----------------------------------------------------------
 # main()
 #-----------------------------------------------------------
-ScriptRootPath="$(dirname "$0")"
-ScriptName="$(basename "$0")"
+ScriptRootPath="$(/usr/bin/dirname "$0")"
+ScriptRootPath="$(/bin/realpath "$ScriptRootPath")"
+ScriptName="$(/usr/bin/basename "$0")"
 # Parse command line arguments
 NumberPartition=0
 ViewMode="Yes"
@@ -870,7 +874,7 @@ case "$response" in
 
         # start to create installer disk
         SECONDS=0
-        createAllInstallers
+#        createAllInstallers
         timeElapsed=$(convertTimeElapsed "$SECONDS")
         TotalSeconds=$((TotalSeconds+SECONDS))
         echo " - Create Installer volumes time used: $timeElapsed"
@@ -878,7 +882,7 @@ case "$response" in
 		# Copy -c and Tools folder to uData volume
         YourFolderData=""
         [ -d "$Path2Copy" ] && YourFolderData="and your <$Path2Copy> "
-		echo -e " - copying Tools folder ${YourFolderData}to the last volume of each target disk..."
+		echo -e " - Copy this bundle folder ${YourFolderData}to the last volume of each target disk..."
         SECONDS=0
         getLastVolofTargetDisks
         copy2LastVolofTargetDisks
