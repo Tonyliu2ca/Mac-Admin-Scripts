@@ -874,7 +874,7 @@ case "$response" in
 
         # start to create installer disk
         SECONDS=0
-#        createAllInstallers
+        createAllInstallers
         timeElapsed=$(convertTimeElapsed "$SECONDS")
         TotalSeconds=$((TotalSeconds+SECONDS))
         echo " - Create Installer volumes time used: $timeElapsed"
